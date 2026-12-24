@@ -59,7 +59,7 @@ url = "github:madebydamo/sego"
 enabled = true
 ```
 
-Then update and activate Neo. The page opens at `https://sego.<your domain>`. The login follows your default access. If everyone must see him without a login, set `services.sego.auth.enabled = false`.
+Then update and activate Neo. The page opens at `https://sego.<your domain>`. Everybody who can reach your server can see him without a login, because the page has no private data. If you want a login, set `services.sego.auth.enabled = true`.
 
 ## How it works
 

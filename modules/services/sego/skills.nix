@@ -34,7 +34,7 @@
         ## Common questions
         - **The page says "The 3D view could not start":** the browser has no WebGL 2, or hardware acceleration is off.
         - **It is slow:** the graphics chip of the visitor's device is the limit, not the server. The bones view is faster than the coat view.
-        - **Everyone should open it without a login:** set `services.${name}.auth.enabled = false`.
+        - **Login:** the page is open without a login by default, because it has no private data. To ask for a login, set `services.${name}.auth.enabled = true`. To go back, remove this setting. If it is set to `false` by hand, Neo reports the app as open by mistake.
 
         ## Listening mode
         - "Start listening" uses the microphone in the browser. It needs https and the permission of the browser. The sound never goes to the server

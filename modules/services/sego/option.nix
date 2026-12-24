@@ -23,11 +23,15 @@
                 description = "Port the container listens on inside its Docker network";
               };
             }
-            # Login and reach follow the operator's Default access.
+            # A public page on purpose: it has no private data. With a fixed default, Neo
+            # does not report it as open by mistake. The reach follows Default access.
             // lib.neo.mkReverseProxyOptions {
               subdomain = name;
               proxyTo.app = name;
-              auth.publicPaths = ["^/health$"];
+              auth = {
+                enabled = false;
+                publicPaths = ["^/health$"];
+              };
             }
             # null: the image is built in image.nix.
             // lib.neo.mkContainerDefinitions {
