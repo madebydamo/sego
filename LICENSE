@@ -1,0 +1,48 @@
+Sego in 3D
+
+This project is as free as possible. It has two parts.
+
+
+1. FREE FOR EVERY USE: everything that is not in the lists 2 and 3
+   Licence: BSD Zero Clause License (0BSD). Its text is at the end of this file.
+   You may use, change, sell and share it, and you do not have to name us.
+
+2. NOT FOR COMMERCIAL USE, AND ONLY WITH CREDIT
+   These parts come from the work of other people, who allow only this:
+
+   a) The motion tables TR and LT in viewer/gait.js, and WAY (without "Sit up") and
+      the flight in JUMP in viewer/acts.js.
+      The skin corrections ("soft") in viewer/data.js. They were learned from poses
+      of this motion.
+      Licence: CC BY-NC 4.0, https://creativecommons.org/licenses/by-nc/4.0/
+      Credit: He Zhang, Sebastian Starke, Taku Komura, Jun Saito, "Mode-Adaptive
+      Neural Networks for Quadruped Motion Control", ACM Transactions on Graphics
+      37(4), 2018, https://doi.org/10.1145/3197517.3201366
+      Changes: averaged to one stride for each gait, cut to single actions, and
+      fitted to the size of this dog.
+
+   b) viewer/ear/models/laugh.bin, words.bin and words.json.
+      They were trained with sound collections, and some of these are only for
+      non-commercial use. Credit: viewer/ear/models/LICENSES.txt
+
+3. FILES OF OTHER PEOPLE, WITH THEIR OWN FREE LICENCES
+      viewer/three.js                                     MIT
+      viewer/ear/ort/                                     MIT
+      viewer/ear/models/segmentation.onnx                 MIT
+      viewer/ear/models/sounds.onnx, voice.onnx, words.onnx   Apache License 2.0
+      viewer/fonts/                                       SIL Open Font License 1.1
+   The texts are in viewer/ear/models/LICENSES.txt and in viewer/fonts/.
+
+So the page as a whole is not for commercial use. If you take out or replace the
+parts in list 2, you may also use the rest commercially.
+
+
+======================================================================
+BSD Zero Clause License (for part 1)
+======================================================================
+
+Copyright (C) 2026 by madebydamo
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

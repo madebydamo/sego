@@ -1,0 +1,11 @@
+// Join the bone shards in one mesh with one part number per vertex (stored in u).
+import { VIEWS } from './preview.js'; const N = params.of || 4; for (const n of ['Cube', 'Bones']) { const o = D.objects.get(n); if (o) D.objects.remove(o); }
+const f32 = p => { const b = fs.read_bytes(p); return new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); }, i32 = p => { const b = fs.read_bytes(p); return new Int32Array(b.buffer, b.byteOffset, b.byteLength / 4); };
+const A = []; let nv = 0, nf = 0, ns = 0, np = 0; for (let i = 0; i < N; i++) { const a = { p: f32(`build/bones_pos_${i}.f32`), v: i32(`build/bones_fv_${i}.i32`), s: i32(`build/bones_fs_${i}.i32`), d: i32(`build/bones_id_${i}.i32`), parts: JSON.parse(fs.read(`build/bones_parts_${i}.json`)), nv, np }; A.push(a); nv += a.p.length / 3; nf += a.v.length; ns += a.s.length; np += a.parts.length; }
+const pos = new Float32Array(nv * 3), fv = new Int32Array(nf), fz = new Int32Array(ns), uv = new Float32Array(nf * 2), id = new Int32Array(nv); let a1 = 0, a2 = 0; const parts = [];
+for (const a of A) { pos.set(a.p, a.nv * 3); fz.set(a.s, a2); a2 += a.s.length; for (let i = 0; i < a.d.length; i++) id[a.nv + i] = a.d[i] + a.np; for (let i = 0; i < a.v.length; i++) { fv[a1] = a.v[i] + a.nv; uv[2 * a1] = (a.d[a.v[i]] + a.np + .5) / 512; uv[2 * a1 + 1] = .5; a1++; } parts.push(...a.parts); }
+const ob = D.objects.new('Bones', D.meshes.new('Bones')); C.scene.collection.objects.link(ob); await bulk.mesh_upload({ object: 'Bones', positions: pos, face_vertices: fv, face_sizes: fz, uvs: uv }); ob.data.shade_smooth();
+const mt = D.materials.get('Bone') || D.materials.new('Bone'); mt.diffuse_color = [.86, .80, .66, 1]; ob.data.materials.append(mt);
+fs.write('build/bones_parts.json', JSON.stringify(parts)); fs.write_bytes('build/bones_id.i32', id); await ba.session.save({ path: params.save });
+const skin = D.objects.get('Skin'); let sheet; if (params.sheet) sheet = (await ba.render.contact_sheet({ path: params.sheet, preset: 'workbench', views: params.views.map(q => VIEWS[q]), tile_width: params.w || 900, tile_height: params.h || 760 })).path;
+return { verts: nv, faces: ns, parts: np, bones: [...new Set(parts.map(p => p.bone))].length };

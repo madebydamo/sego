@@ -1,0 +1,36 @@
+/* The listening mode: the dog fills the screen, a small table explains his signals. Made to be read on a television. */
+body.live{overflow:hidden}
+body.live main{display:block}body.live aside,body.live #foot,body.live header{display:none}
+body.live #stage{position:fixed;inset:0}
+#live{position:fixed;inset:0;z-index:3;pointer-events:none;font-size:clamp(15px,1.25vw,26px);line-height:1.35}
+#live[hidden]{display:none}
+#sig{position:absolute;left:1.6em;bottom:1.4em;display:grid;grid-template-columns:auto minmax(5.2em,auto) auto;gap:.32em 1em;align-items:center;margin:0;transition:opacity .3s}
+#sig .k{font-weight:600;white-space:nowrap}#sig .v{font-variant-numeric:tabular-nums}#sig .d{color:var(--soft);white-space:nowrap}
+#sig .m{display:block;height:.55em;border-radius:.28em;background:var(--deep);overflow:hidden}#sig .m i{display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--tan)}
+#sig .n{display:flex;gap:.26em}#sig .n i{width:.62em;height:.62em;border-radius:50%;background:var(--deep)}#sig .n i.on{background:var(--tan)}
+#sig .off{opacity:.45}
+#moves{pointer-events:auto;min-height:0;margin:-.5em -.6em;padding:.5em .6em;border:0;border-radius:.5em;background:none;color:inherit;font:inherit;text-decoration:underline dotted;text-underline-offset:.25em}#moves:hover{color:var(--ink)}
+#live.bare #sig{opacity:0;visibility:hidden}
+#mic{position:absolute;right:1.4em;top:1.2em;display:flex;align-items:center;gap:.6em;font-weight:600;background:var(--deep);border-radius:2em;padding:.45em 1em}
+#mic b{width:.72em;height:.72em;border-radius:50%;background:var(--tan);transform:scale(var(--l,1))}
+#word{position:absolute;left:50%;top:8%;translate:-50% 0;font:700 2.4em/1.1 Gabarito,Figtree,system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .5s}#word.on{opacity:1;transition-duration:.1s}
+#bar2{position:absolute;right:1.4em;bottom:1.4em;display:flex;gap:6px;pointer-events:auto;transition:opacity .3s}#bar2 button{background:var(--deep);font-size:max(16px,.72em)}#bar2 button:hover{background:color-mix(in srgb,var(--deep),#fff 14%)}
+#live.idle #bar2{opacity:0}#live.idle{cursor:none}body.live.idle #stage canvas{cursor:none}
+#bar2:focus-within{opacity:1!important}
+#stage canvas{transition:none}
+@media(max-width:700px) and (min-height:560px){body.live:has(#live:not(.bare)) #stage{bottom:250px}body.live{background:var(--bg)}}
+@media(max-width:700px){#moves{padding:.95em 1.2em;margin:-.95em -1.2em}#sig{left:16px;right:16px;bottom:76px;grid-template-columns:auto 6.4em minmax(0,1fr);gap:.2em .8em;padding:.7em .9em;border-radius:12px;background:color-mix(in srgb,var(--deep) 82%,transparent);font-size:.86em}#sig .d{white-space:normal}#sig .m,#sig .n i:not(.on){background:color-mix(in srgb,var(--soft) 30%,transparent)}#bar2{left:16px;right:16px;bottom:16px;justify-content:space-between}#bar2 button{padding:10px}#mic{right:16px;top:14px}}
+dialog{border:0;padding:0;border-radius:14px;background:var(--deep);color:var(--ink);width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}dialog::backdrop{background:rgb(6 22 26/.6)}
+.dlg{padding:24px;display:grid;gap:18px}.dlg h2{font:700 26px/1.15 Gabarito,Figtree,system-ui,sans-serif;margin:0}.dlg p{color:var(--soft)}
+.dlg button.go{background:var(--tan);color:#2b1705;font-weight:600}.dlg button:disabled{opacity:.5;cursor:default}
+.dlg input[type=text],.dlg select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px/24px Figtree,system-ui,sans-serif;padding:8px 12px}.dlg input:focus-visible,.dlg select:focus-visible{outline:3px solid var(--tan);outline-offset:1px}
+.dlg label{font-weight:600}
+.new{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+#list{display:grid;gap:2px;margin:0;padding:0;list-style:none}#list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#list .w b{font-size:18px;overflow-wrap:anywhere}#list .w small{display:block;color:var(--soft);font-size:14px}
+#list .hear{grid-column:1/-1;height:8px;border-radius:4px;background:var(--bg);overflow:hidden;position:relative}#list .hear i{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:var(--soft)}#list .hear.hit i{background:var(--tan)}#list .hear u{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+#list .rate{grid-column:1/-1;color:var(--soft);font-size:14px}#list .rate:empty{display:none}#list .rate.bad{color:var(--tan)}
+#rec{display:grid;gap:10px;background:var(--bg);border-radius:12px;padding:18px}#rec strong{font:700 24px/1.2 Gabarito,Figtree,system-ui,sans-serif;overflow-wrap:anywhere}#rec .m{height:10px;border-radius:5px;background:var(--deep);overflow:hidden}#rec .m i{display:block;height:100%;transform:scaleX(0);transform-origin:0 50%;background:var(--tan)}
+.qr{width:min(320px,70vw);aspect-ratio:1;margin:0 auto;border-radius:10px;overflow:hidden;background:#fff}.qr svg{display:block;width:100%;height:100%}#ps{color:var(--ink)!important;text-align:center}
+.end{display:flex;flex-wrap:wrap;gap:6px}
+@media(max-width:560px){.new{grid-template-columns:minmax(0,1fr)}#list li{grid-template-columns:minmax(0,1fr) auto auto}#list .w,#list li>span.a{grid-column:1/-1}}

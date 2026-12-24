@@ -1,0 +1,6 @@
+// The centre of mass of the dog, from usual shares of the body mass. [bone, share, centre of the part in the rest pose (m)]. Not measured on him.
+const P = [['Pelvis', .12, [0, .455, -.255]], ['L4', .17, [0, .43, -.11]], ['T8', .17, [0, .40, .05]], ['T4', .13, [0, .39, .15]], ['C4', .06, [0, .55, .25]], ['Head', .08, [0, .65, .37]], ['Cd4', .01, null]];
+for (const [s, x] of [['L', 1], ['R', -1]]) P.push(['Humerus_' + s, .035, [x * .075, .38, .20]], ['Radius_' + s, .013, [x * .07, .22, .14]], ['Metacarpus_' + s, .006, [x * .068, .05, .155]], ['Femur_' + s, .053, [x * .055, .42, -.225]], ['Tibia_' + s, .015, [x * .064, .24, -.235]], ['Metatarsus_' + s, .007, [x * .064, .07, -.265]]);
+const rot = (q, v) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; }, sum = P.reduce((a, p) => a + p[1], 0);
+let S = null;
+exports.mass = d => { S = S || P.map(([n, m, c]) => { const i = d.ix[n], h = d.rig[i].h; return [i, m / sum, c ? c.map((v, k) => v - h[k]) : [0, 0, 0]]; }); const o = [0, 0, 0]; for (const [i, m, c] of S) { const r = rot(d.W[i], c); for (let k = 0; k < 3; k++) o[k] += m * (d.P[i][k] + r[k]); } return o; };

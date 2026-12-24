@@ -1,0 +1,12 @@
+// "Sit up" is one short movement: from the sit up on the haunches and back to the sit. Could a real dog do it? node test/up.cjs
+// Measures for each gait and style: how long, how high the centre of mass goes, where it is over the hind feet at the top (0 = heel, 1 = toes), what the ground must give (times his weight), and that he goes on afterwards.
+const { Gait, rig } = require('./rig.cjs'), { mass } = require('../model/motion/mass.cjs'), { G, M, Mover } = Gait, D = 1 / 120, rows = []; let bad = 0; const no = (...a) => { bad++; console.log('WRONG:', ...a); };
+const test = (g, mood, pose) => {
+  const d = new Mover(rig), name = pose || `${g} ${mood}`; d.want(g, mood); d.snap(.3); if (pose) { d.do(pose); for (let i = 0; i < 480; i++) d.go(D); } d.do('up'); const R = []; let times = 0, was = '', sat = 0, on = null;
+  for (let t = 0; t < 25 && on === null; t += D) { const F = d.go(D), c = mass(d), a = d.act, k = a && a.t < a.T ? a.from + '>' + a.to : ''; if (k === 'sit>up' && was !== k) times++; if (k) was = k; if (/up/.test(k)) R.push({ y: c[1], foot: (c[2] - F.LH.c[2]) / (F.LH.mp[2] + .05 - F.LH.c[2]) }); else if (R.length && a && a.to === 'sit') sat += D; if (R.length && !a && d.now === g) on = t; }
+  const top = R.reduce((a, r) => r.y > a.y ? r : a, R[0]), f = R.map((r, i) => R[i - 4] && R[i + 4] ? 1 + (R[i + 4].y - 2 * r.y + R[i - 4].y) / (4 * D) ** 2 / 9.81 : 1), sec = R.length * D;
+  if (times !== 1) no(name, 'he sat up', times, 'times'); if (sec < 1.2 || sec > 1.8) no(name, 'it takes', sec, 's'); if (top.foot < .15 || top.foot > .85) no(name, 'at the top the mass is not over the feet', top.foot); if (Math.min(...f) < .3 || Math.max(...f) > 2.5) no(name, 'the force is not possible'); if (sat < 3 && !pose) no(name, 'he does not stay in the sit', sat); if (on === null && !pose) no(name, 'he does not go on');
+  rows.push({ from: name, seconds: +sec.toFixed(2), 'height before': +R[0].y.toFixed(3), 'at the top': +top.y.toFixed(3), 'place over the foot': +top.foot.toFixed(2), 'least force': +Math.min(...f).toFixed(2), 'most force': +Math.max(...f).toFixed(2), 'then sits, s': +sat.toFixed(1), 'goes on after, s': on === null ? '-' : +on.toFixed(1) });
+};
+for (const g in G) for (const m in M) test(g, m); for (const p of ['sit', 'lie', 'stand']) test('stand', 'relaxed', p);
+console.table(rows.filter(r => !/ (?!relaxed)/.test(r.from))); console.log(rows.length, 'cases,', bad ? bad + ' WRONG' : 'ok'); if (bad) process.exitCode = 1;

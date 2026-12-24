@@ -1,0 +1,124 @@
+// Canine skeleton, left side plus midline. Each entry: { id, latin, bone (rig), mid, soup }.
+import { Soup, add, sub, mul, norm, cross, lerp, len, table } from './geo.js'; import { J, C7, T13, L7, SAC, STERN, FORE, HIND, hd } from './joints.js'; import { tailPoints } from './rig.js';
+const m0 = ([f, z]) => [0, f, z], X = [1, 0, 0];
+// Lower skin surface (measured on the finished skin). lift() keeps a bone of radius r at least 4 mm inside it.
+const BELLY = [[-.14, .397], [-.10, .409], [-.08, .416], [-.06, .410], [-.04, .402], [-.02, .390], [0, .378], [.02, .366], [.04, .352], [.06, .341], [.08, .334], [.10, .329], [.14, .327], [.18, .331], [.22, .340], [.26, .359], [.28, .380]];
+const belly = (f, x) => { let i = 0; while (i < BELLY.length - 2 && BELLY[i + 1][0] < f) i++; const [a, b] = [BELLY[i], BELLY[i + 1]], t = Math.max(0, Math.min(1, (f - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t + .055 * Math.pow(Math.abs(x) / .075, 2); };
+const lift = (p, r = .005) => [p[0], p[1], Math.max(p[2], belly(p[1], p[0]) + r + .004)];
+export function skeleton() {
+  const out = []; const part = (id, latin, bone, mid, fn, voxel = .0009, fillet = 3) => { const s = new Soup(); fn(s); out.push({ id, latin, bone, mid, s, voxel, fillet }); };
+  const frame = (c, A) => { const a = norm(A), u = norm([0, -a[2], a[1]]); return (x, al, up) => add(c, add([x, 0, 0], add(mul(a, al), mul(u, up)))); };
+  const both = (s, fn) => { const k = s.mark(); fn(); s.mirror(k); };
+  // ---- vertebrae
+  function vert(s, P, L, rw, rh, o) {
+    s.tube([P(0, -L * .43, 0), P(0, 0, .0004), P(0, L * .43, 0)], [[rw, rh], [rw * .78, rh * .80], [rw * .96, rh * .97]], 18, 4);
+    const top = rh + (o.canal || .0075); // roof of the vertebral canal
+    both(s, () => {
+      s.tube([P(rw * .62, 0, rh * .45), P(rw * .82, 0, rh + .0035), P(rw * .35, 0, top)], [[L * .30, .0014], [L * .28, .0014], [L * .32, .0016]].map(q => [.0016, q[0]]), 10, 3);
+      for (const e of [-1, 1]) s.ell(P(rw * .72, e * L * .46, top - .0018), [.0026, L * .17, .0022]); // articular processes
+      if (o.tp) for (const t of o.tp) s.spindle(P(rw * .7, t[0], t[1]), P(rw + t[2], t[3], t[4]), t[5] || .0012, t[6] || .0032, .001);
+    });
+    s.ell(P(0, 0, top + .0003), [rw * .45, L * .36, .0018]);
+    if (o.sp) { const [h, lean, wb, wt] = o.sp, a = P(0, 0, top - .001), b = P(0, lean, top + h); s.tube([a, lerp(a, b, .5), b], [[.0016, wb], [.0013, (wb + wt) / 2], [.0019, wt]], 12, 4); }
+  }
+  const at = (T, i, before, after) => sub(m0(i > 0 ? T[i - 1] : before), m0(i + 1 < T.length ? T[i + 1] : after));
+  part('Atlas (C1)', 'Atlas', 'C1', true, s => { const P = frame(m0(C7[0]), at(C7, 0, [.320, .656], 0)); both(s, () => { s.tube([P(0, 0, -.0080), P(.0095, 0, -.0045), P(.0120, 0, .002), P(.0085, 0, .0085), P(0, 0, .0105)], [[.0034, .0070], [.0046, .0090], [.0050, .0095], [.0034, .0065], [.0026, .0055]].map(q => [q[1], q[0]]), 12, 4); s.ell(P(.0220, -.0035, -.0005), [.0125, .0135, .0020]); }); });
+  part('Axis (C2)', 'Axis', 'C2', true, s => { const P = frame(m0(C7[1]), at(C7, 1)); vert(s, P, .028, .0092, .0074, { canal: .008, tp: [[-.004, 0, .007, -.012, -.001]] }); s.ell(P(0, .0165, .001), [.0030, .0070, .0030]); s.tube([P(0, .021, .0165), P(0, .006, .0225), P(0, -.013, .0205)], [[.0014, .0040], [.0016, .0052], [.0024, .0055]], 12, 5); });
+  [.006, .008, .011, .015, .022].forEach((h, k) => { const i = k + 2, n = 'C' + (i + 1); part(`Cervical vertebra ${n}`, 'Vertebra cervicalis', n, true, s => { const P = frame(m0(C7[i]), at(C7, i, 0, T13[0])); vert(s, P, .0275 - k * .0012, .0100, .0080, { sp: [h, .003, .0042, .0030], tp: n === 'C7' ? [[0, 0, .014, -.002, .001]] : [[.002, -.001, .009, .009, -.006, .0014, .0036], [-.002, -.001, .010, -.009, -.002, .0014, .0036]] }); if (n === 'C6') both(s, () => s.ell(P(.0110, -.001, -.0115), [.0016, .0115, .0055])); }); });
+  [.062, .064, .063, .060, .055, .048, .041, .034, .027, .021, .017, .017, .018].forEach((h, i) => { const n = 'T' + (i + 1), L = .0190; part(`Thoracic vertebra ${n}`, 'Vertebra thoracica', n, true, s => { const P = frame(m0(T13[i]), at(T13, i, C7[6], L7[0])), lean = i < 9 ? -h * (.42 + .055 * i) : i === 9 ? -.004 : .005; vert(s, P, L, .0076, .0066, { sp: [h * (i < 9 ? .93 : 1), lean, .0052, i < 9 ? .0036 : .0048], tp: [[0, .006, .0065, 0, .009, .0020, .0032]] }); }); });
+  [.019, .021, .022, .022, .021, .019, .013].forEach((h, i) => { const n = 'L' + (i + 1); part(`Lumbar vertebra ${n}`, 'Vertebra lumbalis', n, true, s => { const P = frame(m0(L7[i]), at(L7, i, T13[12], SAC[0])), w = [.018, .023, .027, .029, .029, .026, .017][i]; vert(s, P, .0232, .0094, .0072, { sp: [h, .004, .0068, .0062], tp: [[.002, -.001, w * .55, .008, -.004, .0013, .0052], [.005, -.0025, w, .013, -.0075, .0012, .0044]] }); }); });
+  part('Sacrum', 'Os sacrum', 'Pelvis', true, s => { SAC.forEach((c, i) => { const P = frame(m0(c), at(SAC, i, L7[6], [-.280, .514])); vert(s, P, .0205, .0092 - i * .0018, .0062 - i * .0012, { canal: .006, sp: [.012 - i * .002, -.002, .0065, .0048] }); if (i < 2) both(s, () => s.ell(P(.0150 - i * .003, .003, .0005), [.0130 - i * .004, .0110, .0050])); }); }, .001, 5);
+  const TP = tailPoints(); for (let i = 0; i < TP.length - 1; i++) { const a = TP[i], b = i === 19 ? lerp(TP[i], TP[i + 1], .55) : TP[i + 1], k = i / 19, L = len(sub(b, a)); part(`Caudal vertebra Cd${i + 1}`, 'Vertebra caudalis', 'Cd' + (i + 1), true, s => { const P = frame(lerp(a, b, .5), sub(a, b)), r = .0062 * Math.pow(1 - k, .8) + .0013; s.tube([P(0, -L * .40, 0), P(0, 0, 0), P(0, L * .40, 0)], [r, r * .62, r * .95], 14, 4); if (i < 6) { both(s, () => s.ell(P(r * 1.25, 0, 0), [r * (1.1 - i * .1), L * .20, r * .28])); s.ell(P(0, 0, r * .95), [r * .30, L * .22, r * (.8 - i * .1)]); } }, k > .5 ? .0005 : .0007, 2); }
+  // ---- ribs and sternum
+  const RW = [.034, .045, .057, .066, .073, .078, .081, .083, .083, .081, .076, .069, .060], SL = [.004, .010, .018, .026, .034, .041, .047, .053, .058, .062, .065, .066, .062], CC = [.030, .034, .037, .040, .043, .047, .052, .058, .068, .080, .096, .114, .132];
+  const rib = i => { const [f, z] = T13[i], W = RW[i], sl = SL[i], zb = .345 + (i > 6 ? (i - 6) * .006 : 0), ze = zb + CC[i] - .018 + (i < 2 ? .035 - i * .02 : 0), zm = (z + ze) / 2; return [[.0085, f + .004, z + .003], [W * .50, f - .002, z + .012 - i * .0002], [W * .90, f - sl * .28, z - (z - zm) * .42], [W, f - sl * .55, zm - .004], [W * .90, f - sl * .82, ze + (zm - ze) * .42], [W * (i < 9 ? .66 : .80), f - sl, ze]].map(p => lift(p)); };
+  for (let i = 0; i < 13; i++) {
+    const R = rib(i), n = 'T' + (i + 1), kind = i < 9 ? 'true rib' : i < 12 ? 'false rib' : 'floating rib', e = R[5];
+    part(`Rib ${i + 1} (${kind})`, 'Costa', n, false, s => { s.ell(R[0], [.0036, .0036, .0036]); s.ell([.0155, R[0][1] - .003, R[0][2] + .0085], [.0032, .0030, .0028]); s.tube(R, [[.0026, .0026], [.0022, .0040], [.0020, .0044], [.0020, .0045], [.0022, .0044], [.0030, .0042]], 12, 6); }, .0009, 2);
+    const S = i < 8 ? m0(STERN[i]) : null, c = i < 8 ? [e, [e[0] * .66, e[1] + (S[1] - e[1]) * .32, S[2] + (e[2] - S[2]) * .30 - .001], [.012, S[1] - .004, S[2] + .001]] : i < 12 ? [e, lerp(e, rib(i - 1)[5], .5), [e[0] * .72, rib(i - 1)[5][1] + .004, rib(i - 1)[5][2] - .014]] : [e, add(e, [-.005, -.004, -.012])];
+    part(`Costal cartilage ${i + 1}`, 'Cartilago costalis', n, false, s => s.tube([c[0], lerp(c[0], c[1], .5), c[1], lerp(c[1], c[c.length - 1], .5), c[c.length - 1]].slice(0, c.length > 2 ? 5 : 1).concat(c.length > 2 ? [] : [c[1]]).map(p => lift(p, .004)), i < 12 ? [.0032, .0029, .0027, .0026, .0025] : [.0030, .0012], 10, 6), .0009, 0);
+  }
+  STERN.forEach((c, i) => part(i === 0 ? 'Manubrium' : i === 7 ? 'Xiphoid process' : `Sternebra ${i + 1}`, i === 0 ? 'Manubrium sterni' : i === 7 ? 'Processus xiphoideus' : 'Sternebra', 'T5', true, s => { const n = STERN[Math.min(7, i + 1)], p = STERN[Math.max(0, i - 1)], d = norm(sub(m0(p), m0(n))), L = i === 0 ? .020 : i === 7 ? .017 : .0135; s.tube([add(m0(c), mul(d, L)), m0(c), add(m0(c), mul(d, -L))], i === 7 ? [[.0055, .0040], [.0042, .0022], [.0062, .0012]] : [[.0058, .0062], [.0042, .0048], [.0060, .0064]], 14, 4); }));
+  // ---- fore limb
+  part('Scapula', 'Scapula', 'Scapula', false, s => {
+    const a = J.scapTop, b = add(J.shoulder, [-.002, -.004, .008]), ax = norm(sub(b, a)), w = norm(cross(X, ax)), t = norm(cross(ax, w)), L = len(sub(b, a)), sg = w[1] < 0 ? 1 : -1; // sg*w points backwards
+    s.loft([[-.02, .0230, .0022, .002], [.03, .0330, .0024, .003], [.14, .0365, .0018, .004], [.32, .0330, .0016, .004], [.52, .0245, .0019, .003], [.70, .0165, .0030, .001], [.84, .0115, .0050, 0], [.93, .0120, .0075, 0], [1, .0135, .0085, 0]].map(([k, h, th, back]) => ({ c: add(add(a, mul(ax, L * k)), mul(w, sg * back)), u: w, v: t, ru: h, vp: th, vm: th, n: 2.4 })), 36);
+    const sp = (k, h) => add(add(add(a, mul(ax, L * k)), mul(t, (t[0] > 0 ? 1 : -1) * h)), mul(w, -sg * .004));
+    s.loft([[.06, .001], [.25, .0045], [.5, .0068], [.75, .0085], [.88, .0095], [.95, .0100]].map(([k, h]) => ({ c: sp(k, h * .5 + .001), u: w, v: t, ru: .0014 + (k > .8 ? .0012 : 0), vp: h * .62, vm: h * .62, n: 2.6 })), 16); // spine and acromion
+    s.ell(add(b, mul(w, -sg * .0125)), [.0055, .0060, .0065]); // supraglenoid tubercle
+  }, .0010, 3);
+  part('Humerus', 'Humerus', 'Humerus', false, s => {
+    const a = J.shoulder, b = J.elbow, P = t => lerp(a, b, t);
+    s.ell(add(a, [-.004, -.006, .001]), [.0125, .0130, .0125]); s.spindle(add(a, [.006, .010, .008]), add(a, [.004, .010, -.014]), .0070, .0080, .004); s.ell(add(a, [-.012, .006, -.004]), [.0055, .0065, .0070]);
+    s.tube([add(P(.05), [0, 0, 0]), add(P(.28), [.001, .004, 0]), add(P(.55), [.001, -.002, -.001]), add(P(.82), [0, -.003, 0]), P(.97)], [[.0105, .0125], [.0072, .0095], [.0063, .0068], [.0088, .0062], [.0125, .0078]], 20, 5);
+    s.spindle(add(b, [-.0140, .001, 0]), add(b, [.0130, .001, .001]), .0088, .0088, .001); s.ell(add(b, [-.0140, -.006, .004]), [.0048, .0070, .0070]); s.ell(add(b, [.0135, -.005, .005]), [.0042, .0062, .0070]); // condyle, epicondyles
+  }, .0010, 4);
+  part('Radius', 'Radius', 'Radius', false, s => { const a = add(J.elbow, [.003, .004, -.011]), b = add(J.carpus, [-.002, .003, .008]), P = (t, dx, df) => add(lerp(a, b, t), [dx, df, 0]); s.ell(a, [.0100, .0068, .0048]); s.tube([P(.02, 0, 0), P(.10, 0, .001), P(.40, -.001, .004), P(.72, -.001, .0035), P(.93, 0, .001), P(1, 0, 0)], [[.0085, .0058], [.0066, .0050], [.0070, .0048], [.0076, .0052], [.0108, .0070], [.0105, .0068]], 18, 5); s.ell(add(b, [-.0085, 0, -.005]), [.0035, .0045, .0055]); }, .0009, 4);
+  part('Ulna', 'Ulna', 'Radius', false, s => { const e = J.elbow, b = add(J.carpus, [.011, -.007, .006]); s.tube([add(e, [.001, -.033, .024]), add(e, [.001, -.026, .010]), add(e, [.002, -.014, -.006]), add(e, [.005, -.010, -.030]), add(lerp(e, b, .5), [.0035, -.0005, 0]), add(lerp(e, b, .82), [.001, .001, 0]), b], [[.0050, .0070], [.0042, .0085], [.0050, .0082], [.0048, .0064], [.0038, .0044], [.0032, .0036], [.0036, .0040]], 16, 6); s.ell(add(e, [.001, -.034, .025]), [.0060, .0072, .0066]); s.ell(add(e, [.001, -.0150, .0085]), [.0042, .0045, .0055]); }, .0009, 3);
+  const cp = J.carpus;
+  [['Radial carpal bone', 'Os carpi intermedioradiale', [-.0055, .001, -.0015], [.0092, .0075, .0048]], ['Ulnar carpal bone', 'Os carpi ulnare', [.0085, -.002, -.0020], [.0058, .0068, .0052]], ['Accessory carpal bone', 'Os carpi accessorium', [.0060, -.0165, -.0045], [.0040, .0105, .0046]],
+  ['Second carpal bone', 'Os carpale II', [-.0118, -.001, -.0100], [.0036, .0056, .0034]], ['Third carpal bone', 'Os carpale III', [-.0045, .001, -.0104], [.0040, .0062, .0036]], ['Fourth carpal bone', 'Os carpale IV', [.0052, -.001, -.0105], [.0060, .0064, .0038]]].forEach(([n, l, o, r]) => part(n, l, /Radial|Ulnar|Accessory/.test(n) ? 'Carpus' : 'Metacarpus', false, s => s.ell(add(cp, o), r), .0007, 0)); // the first row turns half as far as the foot
+  const roman = ['II', 'III', 'IV', 'V'];
+  const long = (s, a, b, r0, rm, r1) => { const d = norm(sub(b, a)); s.tube([a, lerp(a, b, .18), lerp(a, b, .5), lerp(a, b, .82), b], [r0, mul(add(r0, rm), .5), rm, mul(add(r1, rm), .5), r1], 14, 4); };
+  const toes = (T, top, bone, foot, mname, mlat, r) => T.forEach((t, i) => {
+    const D = foot + 'D' + (i + 2), side = foot === 'F' ? 'fore' : 'hind', b = add(t.mp, [0, .001, .003]);
+    part(`${mname} ${roman[i]}`, `${mlat} ${roman[i]}`, bone, false, s => { long(s, top(i), b, [r * 1.05, r * 1.35], [r * .78, r * .80], [r * 1.10, r * 1.15]); }, .0007, 2);
+    part(`Proximal phalanx ${roman[i]}, ${side}`, 'Phalanx proximalis', D + 'P1', false, s => long(s, add(lerp(t.mp, t.pip, .10), [0, 0, 0]), lerp(t.mp, t.pip, .93), [r * 1.05, r * 1.0], [r * .72, r * .68], [r * .88, r * .85]), .0006, 2);
+    part(`Middle phalanx ${roman[i]}, ${side}`, 'Phalanx media', D + 'P2', false, s => long(s, lerp(t.pip, t.dip, .12), lerp(t.pip, t.dip, .92), [r * .92, r * .88], [r * .66, r * .62], [r * .80, r * .74]), .0006, 2);
+    part(`Distal phalanx ${roman[i]}, ${side}`, 'Phalanx distalis', D + 'P3', false, s => { const a = t.dip; s.tube([add(a, [0, .002, 0]), add(a, [0, .009, .0015]), add(a, [0, .0165, -.001]), add(a, [0, .0215, -.0055])], [[r * .82, r * .95], [r * .62, r * .80], [r * .42, r * .55], [r * .15, r * .18]], 12, 4); }, .0005, 1);
+  });
+  toes(FORE, i => add(cp, [[-.0125, -.0045, .0035, .0110][i], [-.001, .001, .001, -.001][i], -.0165]), 'Metacarpus', 'F', 'Metacarpal', 'Os metacarpale', .0040);
+  part('Metacarpal I and dewclaw', 'Os metacarpale I', 'Metacarpus', false, s => { const a = add(cp, [-.0165, -.004, -.013]); long(s, a, add(a, [-.0015, -.002, -.0165]), [.0024, .0024], [.0017, .0017], [.0022, .0022]); long(s, add(a, [-.0015, -.001, -.0205]), add(a, [-.001, .003, -.0290]), [.0020, .0020], [.0014, .0014], [.0010, .0012]); }, .0005, 1);
+  // ---- hind limb
+  part('Pelvis', 'Os coxae', 'Pelvis', true, s => both(s, () => {
+    const h = J.hip, il = J.iliac, is = J.ischium, pb = J.pubis;
+    s.loft([[0, .0165, .0022, .002], [.10, .0260, .0026, .002], [.28, .0275, .0024, 0], [.48, .0190, .0030, -.001], [.66, .0110, .0046, 0], [.84, .0105, .0066, 0], [.97, .0135, .0085, 0]].map(([t, w, th, o]) => { const d = norm(sub(h, il)), v = norm(cross(X, d)); return { c: add(add(lerp(il, h, t), mul(v, o)), [.004 * Math.sin(t * 3) - .004, 0, 0]), u: v, v: [1, 0, 0], ru: w, vp: th, vm: th, n: 2.3 }; }), 28);
+    s.ell(add(h, [-.004, 0, 0]), [.0115, .0150, .0150]);
+    s.tube([add(h, [-.004, -.008, .001]), add(lerp(h, is, .5), [-.003, 0, .002]), is], [[.0060, .0085], [.0040, .0075], [.0085, .0068]], 14, 5); s.spindle(add(is, [-.012, .001, -.001]), add(is, [.010, .004, -.001]), .0052, .0050, .001);
+    s.tube([add(h, [-.007, .008, -.008]), [.022, -.240, .474], add(pb, [.002, .012, .002])], [[.0052, .0058], [.0044, .0050], [.0052, .0052]], 12, 5);
+    s.tube([[.0035, -.248, .4655], [.0035, -.266, .4645], [.0035, -.286, .4685]], [[.0036, .0050], [.0032, .0050], [.0034, .0046]], 12, 4); s.tube([[.0035, -.284, .4690], [.020, -.294, .479], add(is, [-.008, .003, -.003])], [[.0050, .0040], [.0046, .0034], [.0060, .0045]], 12, 5);
+  }), .0010, 4);
+  part('Femur', 'Os femoris', 'Femur', false, s => {
+    const h = J.hip, k = J.stifle, g = [.069, -.250, .494]; s.ell(h, [.0095, .0095, .0095]); s.spindle(h, add(g, [-.004, .003, -.008]), .0062, .0062, .001); s.spindle(add(g, [0, 0, .004]), add(g, [0, .004, -.016]), .0068, .0088, .003); s.ell([.0545, -.246, .474], [.0045, .0045, .0055]);
+    s.tube([add(g, [-.004, .005, -.014]), [.067, -.231, .448], [.067, -.216, .408], [.066, -.202, .368], add(k, [0, -.002, .010])], [[.0095, .0095], [.0072, .0076], [.0066, .0070], [.0074, .0074], [.0125, .0100]], 20, 5);
+    for (const e of [-1, 1]) { s.ell(add(k, [e * .0080, -.0075, .0055]), [.0068, .0110, .0098]); s.spindle(add(k, [e * .0052, .0085, .0170]), add(k, [e * .0050, .0070, .0030]), .0030, .0040, .002); }
+  }, .0010, 3);
+  part('Patella', 'Patella', 'Patella', false, s => s.ell([.0665, -.1700, .3400], [.0052, .0040, .0088]), .0007, 0);
+  part('Fabellae', 'Ossa sesamoidea m. gastrocnemii', 'Femur', false, s => { for (const e of [-1, 1]) s.ell(add(J.stifle, [e * .0090, -.0210, .0120]), [.0030, .0030, .0034]); }, .0007, 0);
+  part('Tibia', 'Tibia', 'Tibia', false, s => { const a = add(J.stifle, [0, -.004, -.0095]), b = add(J.hock, [0, .001, .009]); s.ell(a, [.0148, .0125, .0055]); s.spindle(add(a, [.001, .0110, -.003]), add(a, [.001, -.0120, -.036]), .0042, .0060, .003); s.tube([add(a, [0, 0, -.002]), add(lerp(a, b, .22), [-.001, .003, 0]), add(lerp(a, b, .55), [-.001, .002, 0]), lerp(a, b, .85), b], [[.0120, .0105], [.0075, .0085], [.0060, .0062], [.0064, .0060], [.0100, .0080]], 18, 5); s.ell(add(b, [-.0090, 0, -.004]), [.0036, .0055, .0060]); }, .0010, 4);
+  part('Fibula', 'Fibula', 'Tibia', false, s => { const a = add(J.stifle, [.0130, -.0085, -.0130]), b = add(J.hock, [.0115, -.001, .007]); s.tube([a, lerp(a, b, .25), add(lerp(a, b, .6), [-.0015, 0, 0]), b], [[.0030, .0046], [.0016, .0022], [.0015, .0018], [.0032, .0044]], 12, 6); }, .0008, 1);
+  const hk = J.hock;
+  part('Calcaneus', 'Calcaneus', 'Metatarsus', false, s => { s.tube([add(hk, [.003, -.0125, .0150]), add(hk, [.004, -.0110, .0040]), add(hk, [.005, -.0085, -.0090]), add(hk, [.005, -.0040, -.0190])], [[.0052, .0056], [.0040, .0062], [.0058, .0072], [.0058, .0058]], 14, 5); s.ell(add(hk, [-.003, -.0080, -.0060]), [.0060, .0045, .0040]); }, .0008, 2);
+  part('Talus', 'Talus', 'Metatarsus', false, s => { for (const e of [-1, 1]) s.ell(add(hk, [-.001 + e * .0050, .001, -.001]), [.0034, .0085, .0082]); s.ell(add(hk, [-.001, .001, -.002]), [.0060, .0068, .0066]); s.ell(add(hk, [-.0040, .0035, -.0140]), [.0056, .0056, .0048]); }, .0008, 2);
+  [['Central tarsal bone', 'Os tarsi centrale', [-.0045, .0050, -.0225], [.0068, .0066, .0034]], ['Third tarsal bone', 'Os tarsale III', [-.0020, .0075, -.0295], [.0050, .0064, .0034]], ['Second tarsal bone', 'Os tarsale II', [-.0100, .0045, -.0290], [.0034, .0054, .0032]], ['Fourth tarsal bone', 'Os tarsale IV', [.0070, .0025, -.0270], [.0058, .0066, .0062]]].forEach(([n, l, o, r]) => part(n, l, 'Metatarsus', false, s => s.ell(add(hk, o), r), .0007, 0));
+  toes(HIND, i => add(hk, [[-.0105, -.0030, .0045, .0110][i], [.0050, .0085, .0080, .0045][i], -.0370]), 'Metatarsus', 'H', 'Metatarsal', 'Os metatarsale', .0040);
+  // ---- skull, in head axes (x, a, b). fit() moves the typical skull to his measured head: length of the muzzle, height of the roof, width of the cheekbones.
+  const fA = table([[-.05, -.05], [.045, .043], [.089, .0855], [.112, .1065], [.215, .1945]]), fB = table([[-.03, .011], [0, .0160], [.025, .0165], [.045, .0160], [.062, .0145], [.077, .0120], [.089, .0095], [.101, .0060], [.112, .0032], [.140, .0022], [.215, .0012]]), fX = table([[-.03, 1.06], [.03, 1.10], [.07, 1.12], [.11, 1.12], [.215, 1.12]]);
+  const one = (f, a) => { const q = f(Math.min(.2149, Math.max(-.0299, a))); return Array.isArray(q) ? q[0] : q; }, k01 = x => Math.min(1, Math.max(0, x));
+  const up = (a, b) => { const front = k01((a + .006) / .030); return b + .0055 * k01((-.016 - b) / .016) * k01((a - .03) / .03) + one(fB, a) * (k01((b + .045) / .080) * front + k01((b - .004) / .055) * (1 - front)); }, hs = (x, a, b) => hd(x * one(fX, a), one(fA, a), up(a, b)); // the joint with the neck stays where it is
+  const rings = (T, n) => { const f = table(T); return Array.from({ length: n + 1 }, (_, i) => { const a = T[0][0] + (T[T.length - 1][0] - T[0][0]) * i / n, [t, b, w, sq = 2.15, tp = 0] = f(a), t1 = up(a, t), b1 = up(a, b); return { c: hd(0, one(fA, a), b1 + (t1 - b1) * .45), u: X, v: B, ru: w * one(fX, a), vp: (t1 - b1) * .55, vm: (t1 - b1) * .45, n: sq, taper: tp }; }); };
+  const o = hd(0, 0, 0), A = sub(hd(0, 1, 0), o), B = sub(hd(0, 0, 1), o), E = (s, x, a, b, r) => s.ell(hs(x, a, b), r, X, A, B), TT = (s, pts, r, seg = 12, n = 5) => s.tube(pts.map(p => hs(...p)), r, seg, n);
+  part('Skull', 'Cranium', 'Head', true, s => {
+    s.loft(rings([[-.0185, .044, .012, .0120], [-.0110, .0570, -.0030, .0235], [.0040, .0640, -.0080, .0285], [.0250, .0680, -.0080, .0300], [.0450, .0700, -.0060, .0275], [.0620, .0715, -.0040, .0215], [.0770, .0715, -.0030, .0225], [.0890, .0670, -.0060, .0245], [.1010, .0580, -.0100, .0245], [.1120, .0480, -.0130, .0230]], 44), 44); // braincase and frontal bone
+    TT(s, [[0, -.0130, .0600], [0, .0080, .0680], [0, .0300, .0715], [0, .0560, .0715]], [[.0022, .0080], [.0020, .0080], [.0018, .0060], [.0016, .0030]]); // sagittal crest
+    s.loft(rings([[.085, .046, -.010, .0250, 2.4, -.10], [.105, .0480, -.015, .0240, 2.6, -.10], [.120, .0415, -.016, .0212, 2.8, -.12], [.140, .0375, -.016, .0186, 2.9, -.12], [.160, .0355, -.0150, .0170, 2.9, -.10], [.180, .0335, -.0130, .0160, 2.8, -.08], [.195, .0290, -.0110, .0146, 2.6, 0], [.206, .0150, -.0095, .0112, 2.2, 0]], 36), 40); // muzzle
+    both(s, () => {
+      TT(s, [[.0230, .1080, .0085], [.0385, .0900, .0095], [.0475, .0680, .0125], [.0465, .0480, .0140], [.0320, .0330, .0095]], [[.0042, .0078], [.0034, .0086], [.0028, .0080], [.0028, .0066], [.0046, .0056]], 12, 6); // zygomatic arch
+      TT(s, [[.0120, .0840, .0600], [.0210, .0800, .0590], [.0285, .0760, .0520]], [[.0070, .0080], [.0048, .0062], [.0022, .0030]], 14, 6); TT(s, [[.0445, .0740, .0090], [.0440, .0725, .0190]], [[.0030, .0056], [.0018, .0026]], 12, 4); // hook of the frontal bone and spur of the cheekbone: the rim of the eye socket
+      TT(s, [[.0060, .2010, -.0065], [.0112, .1880, -.0075], [.0128, .1620, -.0088], [.0160, .1300, -.0100], [.0185, .1040, -.0095]], [[.0036, .0042], [.0046, .0050], [.0042, .0050], [.0048, .0054], [.0044, .0050]], 14, 8); // ridge that holds the upper teeth
+      E(s, .0120, -.0145, .0060, [.0055, .0060, .0070]); E(s, .0180, .0180, -.0050, [.0095, .0125, .0085]); E(s, .0230, .0020, .0020, [.0045, .0045, .0110]); // condyle, tympanic bulla, paracondylar process
+      TT(s, [[0, -.0135, .0635], [.0170, -.0085, .0500], [.0265, .0040, .0290]], [[.0034, .0045], [.0032, .0042], [.0030, .0040]]); // nuchal crest
+      E(s, .0075, .0560, -.0090, [.0020, .0220, .0070]); // pterygoid
+    });
+  }, .0010, 4);
+  out[out.length - 1].cut = s => { both(s, () => { s.ell(hd(.0385, .0890, .0462), [.0205, .0165, .0168], X, A, B); /* eye socket, around the eyeball */ E(s, .0400, .0560, .0220, [.0095, .0240, .0170]); }); TT(s, [[0, .2150, .0140], [0, .1950, .0140]], [[.0085, .0105], [.0060, .0080]], 14, 4); TT(s, [[0, -.0260, .0170], [0, -.0080, .0190]], [.0075, .0070], 12, 4); };
+  part('Mandible', 'Mandibula', 'Jaw', true, s => both(s, () => {
+    TT(s, [[.0035, .1960, -.0215], [.0085, .1830, -.0265], [.0150, .1550, -.0330], [.0210, .1200, -.0395], [.0270, .0800, -.0410], [.0310, .0550, -.0360]], [[.0040, .0050], [.0042, .0070], [.0036, .0086], [.0036, .0098], [.0036, .0105], [.0034, .0100]], 14, 6);
+    s.loft([[.0310, .058, -.034, .0110], [.0325, .054, -.020, .0125], [.0340, .056, -.002, .0095], [.0345, .058, .014, .0060], [.0340, .056, .024, .0035]].map(([x, a, b, w]) => ({ c: hs(x, a, b), u: A, v: X, ru: w, vp: .0018, vm: .0018, n: 2.3 })), 16); // ramus and coronoid process
+    TT(s, [[.0260, .0400, -.0125], [.0395, .0400, -.0125]], [.0040, .0038], 12, 3); TT(s, [[.0330, .0480, -.0180], [.0330, .0405, -.0135]], [[.0030, .0050], [.0032, .0040]], 10, 3); TT(s, [[.0310, .0480, -.0380], [.0325, .0370, -.0335]], [[.0026, .0050], [.0020, .0030]], 10, 3); // condyle, angular process
+  }), .0009, 3);
+  const tooth = (s, x, a, b, h, w, l, back = 0, n = 1) => { for (let i = 0; i < n; i++) { const c = [x, a + (i - (n - 1) / 2) * l * 1.1, b - Math.sign(h) * .0035], hh = h * (n > 1 && i !== (n >> 1) ? .62 : 1); TT(s, [c, [x, c[1] - back * .5, b + hh * .55], [x, c[1] - back, b + hh]], [[w, l], [w * .72, l * .66], [w * .15, l * .15]], 10, 3); } };
+  part('Upper teeth', 'Dentes maxillares', 'Head', false, s => { [.0020, .0058, .0095].forEach((x, i) => tooth(s, x, .2060 - i * .0022, -.0080, -.0060, .0017, .0018)); tooth(s, .0118, .1905, -.0100, -.0190, .0033, .0046, .004); [[.1760, .0065], [.1620, .0080], [.1470, .0090]].forEach(([a, h], i) => tooth(s, .0124 + i * .0013, a, -.0125, -h, .0020, .0036, 0, 1)); tooth(s, .0172, .1270, -.0140, -.0130, .0028, .0052, 0, 3); tooth(s, .0188, .1090, -.0135, -.0078, .0050, .0040, 0, 2); }, .0006, 0);
+  part('Lower teeth', 'Dentes mandibulares', 'Jaw', false, s => { [.0016, .0046, .0076].forEach((x, i) => tooth(s, x, .1985 - i * .0018, -.0170, .0055, .0014, .0016)); tooth(s, .0110, .1935, -.0195, .0180, .0030, .0040, .003); [[.1760, .005], [.1620, .0062], [.1480, .0070], [.1335, .0075]].forEach(([a, h], i) => tooth(s, .0125 + i * .0022, a, -.0235 - i * .0022, h, .0019, .0036)); tooth(s, .0215, .1140, -.0305, .0110, .0026, .0056, 0, 3); tooth(s, .0245, .0960, -.0310, .0055, .0026, .0036, 0, 2); }, .0006, 0);
+  return out;
+}

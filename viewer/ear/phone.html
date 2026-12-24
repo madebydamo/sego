@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Microphone for Sego</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<link rel="icon" href="../icon.svg" type="image/svg+xml"><link rel="stylesheet" href="ear.css">
+<style>
+@font-face{font-family:Figtree;src:url(../fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Gabarito;src:url(../fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--bg:#123a41;--deep:#0c2a30;--ink:#fff;--soft:#b5cfd1;--line:#35666d;--tan:#f0a35c}
+*{box-sizing:border-box;min-width:0}body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;display:grid;align-content:center;justify-items:center;padding:28px 22px}
+main{width:min(420px,100%);display:grid;gap:20px}h1{font:700 32px/1.1 Gabarito,Figtree,system-ui,sans-serif;margin:0;text-wrap:balance}p{margin:0;color:var(--soft)}
+button{min-height:48px;padding:10px 16px;border-radius:12px;background:var(--deep);color:var(--ink);font:600 17px/26px Figtree,system-ui,sans-serif;border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--tan);outline-offset:2px}#go{background:var(--tan);color:#2b1705}button:disabled{opacity:.6}
+#say{color:var(--ink);font-weight:600;min-height:1.5em}#lv{height:14px;border-radius:7px;background:var(--deep);overflow:hidden}#lv i{display:block;height:100%;background:var(--tan);transform:scaleX(0);transform-origin:0 50%}
+.row{display:flex;justify-content:space-between;gap:12px}.row output{color:var(--soft)}[hidden]{display:none!important}input[type=range]{width:100%;height:44px;accent-color:var(--tan)}
+</style></head><body><main>
+<h1>This phone hears for Sego</h1>
+<p>Put the phone near the people or the music. The sound stays on this phone. Only numbers go to the big screen.</p>
+<p id="say" role="status"></p><div id="lv" hidden><i></i></div>
+<button type="button" id="go">Turn the microphone on</button><button type="button" id="mywords" hidden>His words</button>
+<p id="earsay" hidden></p>
+</main><script type="module" src="phone.js"></script></body></html>

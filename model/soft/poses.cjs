@@ -1,0 +1,3 @@
+// writes bone rotations and positions for a list of poses [gait, mood, speed, phase]
+const P=__dirname+'/../../'; require(P+'viewer/gait.js'); const {params,Dog}=globalThis.Gait; const fs=require('fs'); const js=fs.readFileSync(P+'viewer/data.js','utf8'); const rig=JSON.parse(js.slice(js.indexOf('"rig":')+6,js.indexOf(',"parts"')));
+const L=JSON.parse(fs.readFileSync(process.argv[2])),out=new Float64Array(L.length*rig.length*7); const d=new Dog(rig); L.forEach(([g,m,s,ph],i)=>{const p=params(g,m,s); d.pose(p,ph,ph/(p.freq||.25),0); for(let b=0;b<rig.length;b++){out.set(d.W[b],(i*rig.length+b)*7);out.set(d.P[b],(i*rig.length+b)*7+4);}}); fs.writeFileSync(process.argv[3],Buffer.from(out.buffer));

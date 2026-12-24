@@ -1,0 +1,15 @@
+# Nix build result
+result
+result-*
+
+# Private photos. They stay on this computer.
+/reference/
+/model/coat/ref/
+
+# Everything here can be built again from model/src and model/coat.
+/model/build/
+
+__pycache__/
+
+# Working copies of agents
+/.claude/worktrees/

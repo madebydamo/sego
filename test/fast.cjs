@@ -1,0 +1,14 @@
+// Nothing may race during a change: compares the fastest movement of the tail tip, the head, the ears and the paws during a change with the same gaits and styles without a change.
+// The page is open for 0, 60 and 600 seconds: a value such as "time x speed of the wag" goes wrong only after some time. node test/fast.cjs [seconds]
+const { Gait, rig, LEGS, paw } = require('./rig.cjs'), { G, M, Mover } = Gait, DT = 1 / 60, tip = n => rig.findIndex(b => b.n === n), HEAD = tip('Head'), POINT = { tail: [tip('Cd18')], head: [HEAD], ears: [tip('Ear3_L'), tip('Ear3_R')] };
+// metres per second, seen from the body. The ears: seen from the head
+function fastest(d, frames, at) { const m = { tail: 0, head: 0, ears: 0, paws: 0, turns: 0 }; let last = null, dir = 0; for (let i = 0; i < frames; i++) { if (at && i === at.i) at.do(); d.go(DT); const now = {}; for (const k in POINT) now[k] = POINT[k].map(b => d.P[b].map((x, j) => x - (k === 'ears' ? d.P[HEAD][j] : d.P[1][j]))); now.paws = LEGS.map(L => paw(d, L)); if (last) { for (const k in now) now[k].forEach((p, i) => { m[k] = Math.max(m[k], Math.hypot(...p.map((x, j) => x - last[k][i][j])) / DT); }); const v = (now.tail[0][0] - last.tail[0][0]) / DT; if (Math.abs(v) > .02 && Math.sign(v) !== dir) { m.turns++; dir = Math.sign(v); } } last = now; } return m; }
+const start = (g, m, t) => { const d = new Mover(rig); d.want(g, m); d.snap(.2); d.time = t; return d; }, memo = {}, still = (g, m, t) => memo[g + m + t] = memo[g + m + t] || fastest(start(g, m, t), 240);
+const KEYS = ['tail', 'head', 'ears', 'paws', 'turns'], LEAST = { tail: .3, head: .8, ears: .3, paws: .3, turns: 1 }; // a head that comes up from the ground may move with .8 m/s
+let bad = 0;
+for (const t of process.argv[2] ? [+process.argv[2]] : [0, 60, 600]) {
+  const worst = {}; let n = 0; const pairs = []; for (const g of ['stand', 'walk', 'trot', 'canter']) for (const a in M) for (const b in M) if (a !== b) pairs.push([g, a, g, b]); for (const a in G) for (const b in G) if (a !== b) pairs.push([a, 'relaxed', b, 'happy']);
+  for (const [g, a, h, b] of pairs) { n++; const s = still(g, a, t), e = still(h, b, t), d = start(g, a, t), c = fastest(d, 210, { i: 30, do: () => d.want(h, b) }); for (const k of KEYS) { const r = c[k] / Math.max(s[k] * (k === 'turns' ? 210 / 240 : 1), e[k] * (k === 'turns' ? 210 / 240 : 1), LEAST[k]); if (!worst[k] || r > worst[k][0]) worst[k] = [r, `${g} ${a} > ${h} ${b}`, c[k]]; } }
+  console.log(`page open ${t} s, ${n} changes. Fastest movement during a change, compared with no change:`); for (const k of KEYS) { console.log(`  ${k.padEnd(5)} ${worst[k][0].toFixed(2)} x  (${worst[k][2].toFixed(1)}${k === 'turns' ? ' turns' : ' m/s'}, ${worst[k][1]})`); if (worst[k][0] > 1.6 && k !== 'turns') bad++; }
+}
+console.log(bad ? bad + ' values are too fast' : 'ok');

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<title>Sego step by step</title>
+<meta name="description" content="Sego, a Dalmatian, in 3D. Choose how he walks, and see his bones move.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{color-scheme:dark;--bg:#1f5a62;--deep:#174850;--ink:#fff;--soft:#c9dfe0;--line:#4a858c;--tan:#f0a35c;--on:#fff;--onink:#12333a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#123a41;--deep:#0c2a30;--soft:#b5cfd1;--line:#35666d}}
+:root[data-theme=dark]{--bg:#123a41;--deep:#0c2a30;--soft:#b5cfd1;--line:#35666d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1{font:700 clamp(30px,3.4vw,44px)/1.05 Gabarito,Figtree,system-ui,sans-serif;margin:0 0 8px;text-wrap:balance}
+p{margin:0}
+main{display:grid;min-height:100%;grid-template:"stage side" minmax(0,1fr) "foot side" auto/minmax(0,1fr) 348px;height:100%}
+#stage{grid-area:stage;position:relative;overflow:hidden;background:radial-gradient(ellipse 75% 60% at 50% 62%,color-mix(in srgb,var(--bg),#fff 13%),var(--bg) 75%)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline-offset:-3px}
+#stage canvas:active{cursor:grabbing}
+header{position:absolute;left:28px;top:24px;max-width:min(430px,80%);pointer-events:none;z-index:1}
+header p{color:var(--soft)}
+#load{position:absolute;inset:auto 28px 28px;color:var(--soft)}#load b{display:block;height:6px;border-radius:3px;background:var(--deep);margin-top:8px;overflow:hidden}#load i{display:block;height:100%;width:0;background:var(--tan)}
+#tip{position:absolute;z-index:2;pointer-events:none;background:var(--on);color:var(--onink);padding:6px 11px;border-radius:8px;font-weight:600;line-height:1.3;transform:translate(14px,-50%);white-space:nowrap;visibility:hidden}#tip em{display:block;font-weight:400;font-size:14px}
+aside{grid-area:side;background:var(--deep);padding:24px 22px;overflow-y:auto;display:grid;gap:20px;align-content:start}
+fieldset{border:0;margin:0;padding:0}legend,.lab{font-weight:600;padding:0;margin-bottom:8px;display:block}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{position:relative}.opts input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.opts span,button{display:block;min-height:44px;padding:10px 14px;border-radius:10px;background:var(--bg);color:var(--ink);font:500 16px/24px Figtree,system-ui,sans-serif;border:0;cursor:pointer}
+.opts label:hover span,button:hover{background:color-mix(in srgb,var(--bg),#fff 14%)}
+.opts input:checked+span,.opts button[aria-pressed=true]{background:var(--on);color:var(--onink);font-weight:600}
+.opts input:focus-visible+span,button:focus-visible,input[type=range]:focus-visible,summary:focus-visible{outline:3px solid var(--tan);outline-offset:2px}
+.big .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.big span{text-align:center}
+input[type=range]{width:100%;height:44px;margin:-8px 0 -14px;accent-color:var(--tan);cursor:pointer}
+.row{display:flex;justify-content:space-between;gap:12px}.row output{color:var(--soft);font-variant-numeric:tabular-nums}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 1fr 1fr;gap:6px;margin-bottom:6px}#play{background:var(--tan);color:#2b1705;font-weight:600}
+[hidden]{display:none!important}
+#foot{grid-area:foot;padding:14px 28px 20px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px 40px;align-items:start}
+h2{font:600 16px/1.4 Figtree,system-ui,sans-serif;margin:0 0 8px}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) 3.2em;gap:6px 12px;align-items:center;position:relative}
+.bars>span{color:var(--soft);white-space:nowrap}.bars>output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.track{position:relative;height:16px;background:var(--deep);border-radius:4px;overflow:hidden}.track i{position:absolute;top:0;bottom:0;background:var(--soft);border-radius:4px}.track.on i{background:var(--tan)}.track b{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px var(--deep)}
+.axis{display:flex;justify-content:space-between;color:var(--soft);font-size:14px}
+table{border-collapse:collapse;width:100%}td,th{padding:3px 0;text-align:left;font-weight:400;color:var(--soft)}td{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.hint{color:var(--soft);margin-bottom:10px}#earsay{color:var(--tan);margin-top:8px}#earsay:empty{display:none}
+details{color:var(--soft)}details a{color:var(--ink)}summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;padding-block:10px}details p{margin-bottom:10px}
+@media(max-width:940px){main{height:auto;grid-template:"stage" min(64svh,560px) "foot" auto "side" auto/minmax(0,1fr)}header{left:18px;top:16px}#foot{padding:14px 18px 18px}aside{padding:20px 18px 32px;overflow:visible}}
+@media(max-width:560px){#foot{grid-template-columns:minmax(0,1fr)}header p{font-size:15px;line-height:1.4}}
+</style></head><body>
+<main>
+<section id="stage" aria-label="3D view of Sego">
+<header><h1>Sego step by step</h1><p id="say">A four-beat gait. Two or three paws are always on the ground.</p></header>
+<div id="tip" role="status"></div>
+<div id="load"><span id="loadt">Loading his coat and bones</span><b><i id="bar"></i></b></div>
+</section>
+<section id="foot">
+<div><h2>Paws on the ground in one stride</h2><div class="bars" id="bars"></div><div class="axis" id="axis"></div></div>
+<div><h2>Joint angles, left side</h2><table id="ang"></table></div>
+</section>
+<aside>
+<fieldset class="big"><legend>See him as</legend><div class="opts" id="view"></div></fieldset>
+<fieldset><legend>Gait</legend><div class="opts" id="gait"></div></fieldset>
+<fieldset><legend>Style</legend><div class="opts" id="mood"></div></fieldset>
+<fieldset id="lamebox" hidden><legend>Sore leg</legend><div class="opts" id="lame"></div></fieldset>
+<fieldset><legend>Tell him</legend><div class="opts" id="acts"></div></fieldset>
+<fieldset id="hear" hidden><legend>Let him listen</legend><p class="hint">He hears talk, music and noise, and shows with his walk what is around you. The sound stays on this device.</p><div class="opts"><button type="button" id="listen">Start listening</button><button type="button" id="mywords">His words</button></div><p id="earsay" role="status"></p></fieldset>
+<div id="speedbox"><div class="row"><label class="lab" for="speed">Speed</label><output id="kmh" for="speed"></output></div><input type="range" id="speed" min="0" max="100" value="50"></div>
+<div><span class="lab">Time</span><div class="play"><button id="play" type="button">Pause</button><button id="back" type="button" aria-label="Step back">Back</button><button id="next" type="button" aria-label="Step forward">Next</button></div><div class="opts" id="slow" role="radiogroup" aria-label="Time speed"></div></div>
+<div><span class="lab">Camera</span><div class="opts" id="cam"></div></div>
+<details><summary>How true is this model?</summary>
+<p>The spots on his body and ears come from 10 photos of him. Each spot was moved to the same place on the 3D body. Some areas are partly a guess, because no photo shows them clearly: under the collar and harness, the middle of the belly, and the inner side of some legs.</p>
+<p>The body follows the outline of his side photos, for a shoulder height of 60 cm. That height is an estimate. The face was measured in six photos: first the place of each camera was calculated, then the head was shaped to fit all six. The colour of his face, nose and lips comes from the same photos.</p>
+<p>The skeleton has 223 named parts, with the usual proportions of a dog, fitted inside his outline. It is not a scan of his own bones. The skull is simplified, and some very small bones are missing. The skeleton moves the skin, not the other way round.</p>
+<p>The gaits come from the recorded movement of a real dog, but not of him. The recording was averaged to one stride for each gait, and fitted to his size. The styles are changes that we made to it.</p>
+<p>Motion data: He Zhang, Sebastian Starke, Taku Komura and Jun Saito, <a href="https://doi.org/10.1145/3197517.3201366">Mode-Adaptive Neural Networks for Quadruped Motion Control</a>, 2018. Licence: <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>, not for commercial use. Changed for this page.</p>
+<p>Keys: space to pause, left and right arrows to step, B for bones, 1 to 7 for the gaits.</p></details>
+<details><summary>How does he listen?</summary>
+<p>Small models in your browser measure the sound of the microphone: how loud it is, how many people talk, the kind of sound, and the beat of music. The sound stays on this device. Nothing is recorded, except the samples of his words, and these stay in this browser.</p>
+<p>In tests with recordings, the number of people was exact in 72 % and at most one wrong in 97 %. With four or more people he counts too few. The mood of a voice is only a guess: we did not test it.</p>
+<p>Keys while he listens: L for the legend, F for full screen, Escape to stop.</p>
+<p>Models: YAMNet (Google), CAM++ (3D-Speaker, Alibaba) and the zipformer keyword model (k2-fsa), all Apache 2.0. pyannote segmentation (CNRS) and ONNX Runtime (Microsoft), both MIT. <a href="ear/models/LICENSES.txt">Licences</a>.</p></details>
+</aside>
+</main>
+<script src="three.js"></script>
+<script src="gait.js"></script>
+<script src="move.js"></script>
+<script src="acts.js"></script>
+<script src="skin.js"></script>
+<script src="app.js" data-bytes="26739882"></script>
+<script type="module" src="ear/ui.js"></script>
+</body></html>
